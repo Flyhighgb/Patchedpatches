@@ -22,6 +22,8 @@ Someone in the UK who just searched "how to iron on a patch", "how to fix a hole
 - Front matter: every guide also needs `patch:` (its embroidered patch label, up to two short words split by `|`, e.g. `SEW|IT ON`) and `shape:` (circle, square, hex, oval or shield). Vary the shape from neighbouring guides.
 - Front matter: `date` and `reviewed` are both today's date for a new guide. When you meaningfully update an old guide, set `reviewed` to today.
 - Photo (optional): add `image:` (an Unsplash photo id such as `photo-1511275539165-cc46b1ee89bf`) and `imageAlt:` to the front matter. Find one with WebFetch on `https://unsplash.com/s/photos/<words>?license=free`, pick a free photo (images.unsplash.com, never plus.unsplash.com) whose description matches, and don't reuse one another guide uses. If nothing fits, leave both out and the topic illustration is shown.
+- Photo credit: also add `imageCredit: Photographer Name|unsplash-username` (from the photo's Unsplash page). The build shows "Photo: Name on Unsplash" under the photo, linked the way Unsplash asks. Check the photo page says it's free under the Unsplash License.
+- Scheduling: a guide whose `date` is in the future is left off the site (its page, lists, sitemap, llms.txt) until a build runs on or after that date. Links to it from other guides show as plain text until then. To schedule a section on another page, wrap it in `<!-- from YYYY-MM-DD -->` and `<!-- end -->`. `.github/workflows/weekly-publish.yml` rebuilds the site on Mondays when a guide is due. Preview everything with `SHOW_SCHEDULED=1 npm run build`, or a given day with `BUILD_DATE=2027-02-01 npm run build`.
 - No filler intros, no "In conclusion", no keyword stuffing.
 - One topic per guide. Check `content/guides/` first and don't duplicate an existing guide; update it instead.
 - Link to 1–3 related guides on the site with relative links like `/guides/how-to-iron-on-a-patch/`.
@@ -50,37 +52,22 @@ Rules for buying guides:
 ## Topic backlog
 Prefer long-tail, low-competition searches: specific problems ("ripped belt loop", "hole in trouser pocket") where the top results are forums, iFixit or old blog posts. See KEYWORDS.md.
 
-Write these next, roughly in order, and remove each from the list once published. Alternate mending guides with patch guides.
+Write these next, roughly in order, and remove each from the list once written (scheduled guides count as written). Guides scheduled weekly from 14 December 2026 to 29 March 2027 are already in `content/guides/`. Alternate mending guides with patch guides.
 
 Mending and repairs (category: Mending and repairs; buying guides go in Tools and kit):
 - Buying guide: best sewing machines for beginners (UK)
-- How to take up trousers by hand (hemming without a machine)
 - Buying guide: best fabric shavers and de-bobblers
-- How to darn socks
-- How to fix a hole in a T-shirt
-- How to mend a hole in a coat lining
-- How to fix a snag in a jumper (long tail: "pulled thread")
 - How to fix a hole in the heel of a sock without darning (long tail)
-- How to fix a hole in a down jacket (feathers coming out) (long tail)
 - Buying guide: best darning and mending kits
-- How to fix a fallen hem with hemming tape (no sewing)
-- How to repair a tear in a waterproof jacket
 - Basic hand stitches every mender needs
 
 Patches:
-- Buying guide: best sewing kits for patches and repairs
-- Embroidered vs woven vs PVC patches: what's the difference?
-- How to make your own iron-on patch (fusible web method)
 - Buying guide: best needles and thread for sewing on patches
-- How to put a patch on a leather jacket
-- How to attach patches to a nylon or polyester jacket
 - How to make embroidered patches with an embroidery machine
 - Buying guide: best beginner embroidery machines (UK)
-- How to put patches on trainers and canvas shoes
 - Velcro patches: how to add a hook-and-loop panel
 - How to design a custom patch (sizes, colours, borders)
 - Chenille patches: how to apply and care for them
 - Buying guide: best heat press mats and Teflon sheets
 - How to arrange lots of patches on a jacket (battle jacket guide)
 - Scout and Guide badges: how to sew them on neatly
-- How to put a name patch on school uniform
