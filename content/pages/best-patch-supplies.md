@@ -38,3 +38,16 @@ Prefer a UK sewing shop? [Abakhan](awin:abakhan|https://www.abakhan.co.uk/) and 
 | Polyester thread | Stronger than cotton thread | [Polyester thread](amazon:polyester sewing thread) |
 | Thimble | Pushing needles through denim | [Thimbles](amazon:sewing thimble) |
 | Seam ripper | Removing sewn-on patches | [Seam rippers](amazon:seam ripper) |
+
+<!-- from 2027-01-25 -->
+## Sewing kits for repairs
+
+A good kit covers patches, buttons, hems and small holes. Read the full guide: [best sewing kit for clothes repairs](/guides/best-sewing-kit-for-repairs/).
+
+| Type | Best for | Popular pick |
+|---|---|---|
+| Beginner sewing kit | A first home mending kit | [Hemline Jumbo Deluxe Sewing Kit](amazon:hemline jumbo deluxe sewing kit) [More sewing kits](amazon:sewing kit for beginners) |
+| Needle assortment | Upgrading any kit | [Milward repair needles](amazon:milward hand sewing needles repair) [More needles](amazon:hand sewing needles assorted) |
+| Thread set | Matching everyday colours | [Gütermann Sew-All thread set](amazon:gutermann sew all thread set) [More thread sets](amazon:polyester sewing thread set) |
+
+<!-- end -->

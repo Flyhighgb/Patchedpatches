@@ -33,11 +33,25 @@ function parse(file) {
     const i = line.indexOf(':');
     if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim().replace(/^"(.*)"$/, '$1');
   }
+  m[2] = scheduledBlocks(m[2]);
   const body = unsplashImages(contactLinks(gumroadLinks(awinLinks(amazonLinks(m[2])))));
   const minutes = Math.max(1, Math.round(m[2].split(/\s+/).length / 220));
   const html = callouts(stackTables(headingIds(marked.parse(body))));
   return { ...meta, slug: basename(file, '.md'), faq: faqs(body), minutes, affiliate: body.includes('rel="sponsored'), html,
     toc: [...html.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)].map(([, id, text]) => ({ id, text })).filter(h => h.id !== 'sources') };
+}
+
+// <!-- from 2027-01-25 --> ... <!-- end --> -> the text between shows only once a build runs on or after that date,
+// e.g. a section on another page that links to a scheduled guide.
+function scheduledBlocks(md) {
+  return md.replace(/<!-- from (\d{4}-\d{2}-\d{2}) -->\n?([\s\S]*?)<!-- end -->\n?/g, (_, date, text) =>
+    process.env.SHOW_SCHEDULED === '1' || date <= TODAY ? text : '');
+}
+
+// A link to a guide that isn't published yet (scheduled for a later date) shows as plain text until it is.
+function unlinkScheduled(html) {
+  return html.replace(/<a href="\/guides\/([a-z0-9-]+)\/(#[^"]*)?">([\s\S]*?)<\/a>/g, (a, slug, _, text) =>
+    allGuideSlugs.has(slug) && !publishedSlugs.has(slug) ? text : a);
 }
 
 // ![Patches on a denim jacket](unsplash:photo-123) on its own line -> a responsive Unsplash photo.
@@ -202,6 +216,14 @@ function photo(id, alt, { w, h, sizes, eager = false, cls = '' }) {
   const srcset = [w / 2, w, w * 1.5].map(x => `${photoUrl(id, Math.round(x), Math.round(x * ratio))} ${Math.round(x)}w`).join(', ');
   return `<img class="${cls}" src="${esc(photoUrl(id, w, h))}" srcset="${esc(srcset)}" sizes="${sizes}" alt="${esc(alt || '')}" width="${w}" height="${h}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
 }
+// `imageCredit: Photographer Name|unsplash-username` -> "Photo: Name on Unsplash", linked the way Unsplash asks.
+function photoCredit(credit) {
+  if (!credit) return '';
+  const [name, user] = credit.split('|').map(x => x.trim());
+  const utm = 'utm_source=patchedpatches&amp;utm_medium=referral';
+  const who = user ? `<a href="https://unsplash.com/@${esc(user)}?${utm}" rel="nofollow">${esc(name)}</a>` : esc(name);
+  return `<figcaption class="photo-credit">Photo: ${who} on <a href="https://unsplash.com/?${utm}" rel="nofollow">Unsplash</a></figcaption>`;
+}
 const patch3d = (cls, face, z, pos) => `<div class="p3 ${cls}" style="--z:${z}px;${pos}">${[5, 4, 3, 2, 1].map(i => `<span class="edge" style="--i:${i}"></span>`).join('')}<span class="back"></span><span class="face">${face}</span></div>`;
 // A piece of fabric cut with pinking shears, for a patch to sit on: a zigzag clip-path all the way round.
 const PINKED = (() => {
@@ -270,13 +292,24 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT);
 cpSync('public', OUT, { recursive: true });
 
+// Today's date in the UK, as YYYY-MM-DD. BUILD_DATE=2027-01-18 overrides it to preview a future week.
+const TODAY = process.env.BUILD_DATE || new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
 let usedNames = new Set();
 const guides = readdirSync('content/guides').filter(f => f.endsWith('.md'))
   .map(f => parse(join('content/guides', f)))
   .filter(g => g.draft !== 'true')
+  // Scheduled guides: a guide dated in the future stays off the site (pages, lists, sitemap, feeds)
+  // until a build runs on or after its date. .github/workflows/weekly-publish.yml rebuilds every Monday.
+  // SHOW_SCHEDULED=1 builds them all, for previews.
+  .filter(g => process.env.SHOW_SCHEDULED === '1' || !g.date || g.date <= TODAY)
   .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 const pages = existsSync('content/pages')
   ? readdirSync('content/pages').filter(f => f.endsWith('.md')).map(f => parse(join('content/pages', f))) : [];
+const allGuideSlugs = new Set(readdirSync('content/guides').filter(f => f.endsWith('.md')).map(f => basename(f, '.md')));
+const publishedSlugs = new Set(guides.map(g => g.slug));
+for (const x of [...guides, ...pages]) x.html = unlinkScheduled(x.html);
+const scheduled = [...allGuideSlugs].filter(s => !publishedSlugs.has(s));
+if (scheduled.length) console.log(`${scheduled.length} scheduled guide(s) left out until their date (today is ${TODAY}).`);
 usedNames = new Set(guides.map(g => g.category));
 const org = { '@type': 'Organization', name: config.name, url: config.url,
   logo: { '@type': 'ImageObject', url: `${config.url}/apple-touch-icon.png`, width: 180, height: 180 } };
@@ -333,7 +366,7 @@ for (const g of guides) {
 <p class="lead">${esc(g.description)}</p>
 <dl class="meta"><div><dt>Written by</dt><dd>${byline}</dd></div><div><dt>Last reviewed</dt><dd>${esc(longDate(reviewed))}</dd></div><div><dt>Reading time</dt><dd>${g.minutes} minutes</dd></div></dl>
 </div>
-${g.image ? `<figure class="head-photo">${photo(g.image, g.imageAlt, { w: 720, h: 540, sizes: '(max-width: 760px) 100vw, 360px', eager: true })}</figure>`
+${g.image ? `<figure class="head-photo">${photo(g.image, g.imageAlt, { w: 720, h: 540, sizes: '(max-width: 760px) 100vw, 360px', eager: true })}${photoCredit(g.imageCredit)}</figure>`
   : `<span class="head-art patch-stage" aria-hidden="true">${CLOTH}${patchBlock(g, 'p-head', 28)}</span>`}
 </div></header>
 <div class="wrap article-grid">

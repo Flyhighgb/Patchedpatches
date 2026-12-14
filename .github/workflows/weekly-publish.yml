@@ -1,0 +1,48 @@
+# Publishes scheduled guides. A guide dated in the future stays off the site until a build
+# runs on or after its date (see build.mjs). Cloudflare Pages only rebuilds when something
+# changes, so every Monday morning this checks for a guide dated today and, if there is one,
+# asks Cloudflare to rebuild:
+#   - with a Cloudflare Pages deploy hook, if the CF_PAGES_DEPLOY_HOOK repository secret is set
+#     (Cloudflare: Workers & Pages > the project > Settings > Builds > Deploy hooks), or
+#   - otherwise by pushing an empty commit to main, which Cloudflare builds like any other.
+name: Publish scheduled guides
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Mondays 06:00 UTC (6am in winter, 7am in summer, UK time)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Find guides dated today
+        id: due
+        run: |
+          today=$(TZ=Europe/London date +%F)
+          due=$(grep -l "^date: $today$" content/guides/*.md || true)
+          echo "today=$today" >> "$GITHUB_OUTPUT"
+          if [ -n "$due" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
+            echo "Due today ($today):"; echo "$due"
+          else
+            echo "No guide dated $today."
+          fi
+      - name: Rebuild with the deploy hook
+        if: steps.due.outputs.publish == 'yes' && env.HOOK != ''
+        run: curl -fsS -X POST "$HOOK"
+      - name: Rebuild with an empty commit
+        if: steps.due.outputs.publish == 'yes' && env.HOOK == ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "Publish scheduled guides for ${{ steps.due.outputs.today }}"
+          git push origin main
